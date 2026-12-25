@@ -4,7 +4,7 @@ Milestone 0 (IMPLEMENTED): download images with torchvision, resize/crop ONCE to
 them as a single uint8 tensor (~100 MB). Training then never decodes a JPEG, which is what made the
 Project 1 loader slow and error-prone.
 
-Milestone 1+ (TODO): load the 10 captions per image, split by class (Reed et al.: 82 train/val
+Milestone 1+: load the 10 captions per image, split by class (Reed et al.: 82 train/val
 classes, 20 held-out test classes) and return (image, caption embedding, mismatched embedding).
 """
 

@@ -35,7 +35,13 @@ def save_summary(df):
     for ax, metric, label in zip(axes, ("fid", "clip_score"), ("FID (lower is better)", "CLIP cosine (higher is better)")):
         table = evaluate.summarize_seeds(df, metric)
         summaries.append(table.assign(metric=metric, baseline="E1_cond"))
-        ax.bar(table.experiment, table["mean"], yerr=table["std"].fillna(0), capsize=4)
+        bars = ax.bar(table.experiment, table["mean"], color="#287c82")
+        repeated = table.dropna(subset=["std"])
+        if len(repeated):
+            ax.errorbar(repeated.experiment, repeated["mean"], yerr=repeated["std"],
+                        fmt="none", color="black", capsize=4)
+        ax.bar_label(bars, fmt="%.2f" if metric == "fid" else "%.4f", padding=4)
+        ax.margins(y=0.18)
         ax.set_title(label)
         ax.tick_params(axis="x", labelrotation=20)
     for metric, baseline, target in [("fid", "E2_gan_cls", "E3_gan_int_cls"),

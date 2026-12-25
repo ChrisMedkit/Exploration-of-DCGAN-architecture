@@ -18,7 +18,7 @@ This rebuilds the Project 1 text-to-image DCGAN so that it actually generates im
 
 ## Direction & class methods
 - **Vision:** The Target tier. An unconditional DCGAN (E0) is verified first. Then CLIP conditioning (E1), the GAN-CLS matching-aware loss (E2) and GAN-INT (E3) are compared on FID and CLIP score over 3 seeds, and a Gradio demo is built. The end goal of the Project 1 proposal is kept.
-- **Process:** Small working milestones. Milestone 0 is **fully implemented** and must produce flowers before any new piece is added. Later milestones are detailed TODO stubs.
+- **Process:** Small working milestones. Milestone 0 is **fully implemented** and must produce flowers before any new piece is added. The [interim report](report/REPORT.md) records completed runs and remaining comparisons.
 - **In-class methods & notation to follow:**
   - DCGAN architecture and training loop from `MSCS435-AML-main/code/L14/04_02_dcgan-celeba.ipynb` and `helper_train.py::train_gan_v1`: one D step then one G step, BCE-with-logits, flipped labels for G, Adam (lr 2e-4, β = (0.5, 0.999)), fixed-noise grid every epoch.
   - Seeding from `helper_utils.py` (`set_all_seeds`, `set_deterministic`).
@@ -28,12 +28,12 @@ This rebuilds the Project 1 text-to-image DCGAN so that it actually generates im
 
 ## Requirements
 - [ ] Topic from a course section: §3 Generative Modeling (GANs, conditional generation)
-- [ ] Working text → image generator (the Project 1 end goal)
+- [x] Working text → image generator (the Project 1 end goal)
 - [x] **M0:** unconditional DCGAN produces recognizable flowers at 64×64 (E0)
-- [x] **M1:** CLIP-conditioned DCGAN (E1): code done; 5-epoch check run, full run pending
-- [ ] **M2:** GAN-CLS matching-aware D (E2) and GAN-INT (E3)
+- [x] **M1:** CLIP-conditioned DCGAN (E1): 100 epochs completed for seed 42
+- [x] **M2:** GAN-CLS matching-aware D (E2) and GAN-INT (E3)
 - [ ] **M3:** FID + CLIP score for E0–E3 × 3 seeds, with a significance test
-- [ ] **M4:** front end (text box → images), `app.py`
+- [x] **M4:** front end (text box → images), `app.py`
 - [ ] Instructor checkpoint review (be ready to explain GAN loss, DCGAN rules, GAN-CLS)
 - [ ] Brief write-up in the Project Report Format (§1–6 + bibliography): `report/REPORT_OUTLINE.md`
 - [ ] Demonstration (live `app.py` + sample figures)
@@ -102,24 +102,25 @@ This rebuilds the Project 1 text-to-image DCGAN so that it actually generates im
 |---|---|
 | `src/config.py` | Paths, device (mps), DCGAN hyperparameters, `EXPERIMENTS` E0–E3 |
 | `src/utils.py` | `set_all_seeds`, `set_deterministic` (class helper_utils), checkpoint save/load |
-| `src/data.py` | Flowers102 download → 64×64 uint8 cache; `FlowersImages` (M0); captions, class split, `FlowersCaptions` (TODO) |
-| `src/text_encoder.py` | Frozen CLIP ViT-B/32: encode and cache caption embeddings (TODO) |
-| `src/model.py` | `Generator`, `Discriminator`, `weights_init` (M0); `TextProjection`, `CondGenerator`, `CondDiscriminator` (TODO) |
-| `src/trainer.py` | Losses, `train_one_epoch` (dcgan done; cond / gan_cls TODO), `train` (logging, grids, resumable checkpoints) |
-| `src/evaluate.py` | `save_grid`, `plot_losses`, `plot_sample_progress` (done); FID, CLIP score, D pair accuracy, seed stats (TODO) |
+| `src/data.py` | Flowers102 download → 64×64 uint8 cache; `FlowersImages` (M0); captions, class split, `FlowersCaptions` |
+| `src/text_encoder.py` | Frozen CLIP ViT-B/32: encode and cache caption embeddings |
+| `src/model.py` | `Generator`, `Discriminator`, `weights_init` (M0); `TextProjection`, `CondGenerator`, `CondDiscriminator` |
+| `src/trainer.py` | Losses, `train_one_epoch` (dcgan, cond, gan_cls), `train` (logging, grids, resumable checkpoints) |
+| `src/evaluate.py` | `save_grid`, `plot_losses`, `plot_sample_progress` (done); FID, CLIP score, D pair accuracy, seed stats |
 | `train.py` | CLI: `--experiment --seed --epochs`, resumes automatically |
-| `evaluate_all.py` | Score all runs → `reports/results.csv` (TODO) |
-| `generate.py` | Caption → image grid, caption interpolation (TODO) |
-| `app.py` | Gradio front end (TODO) |
+| `sweep.py` | Preview remaining runs, or train sequentially with `--run` |
+| `evaluate_all.py` | Score completed runs → `reports/results.csv` |
+| `generate.py` | Caption → image grid, caption interpolation |
+| `app.py` | Gradio front end |
 | `notebooks/01_exploration.ipynb` | Dataset facts and figures (report §2.1, §3.1) |
 | `notebooks/02_results.ipynb` | All report figures (§3.2) |
 | `report/REPORT_OUTLINE.md` | Section-by-section plan of the write-up, from the course format |
-| `tests/test_*.py` | pytest: M0 tests pass now; M1+ tests fail until their TODOs are done |
+| `tests/test_*.py` | pytest: training, evaluation and generation checks |
 | `assignment/` | Course project page, report format, v1 proposal and v1 report |
 
 ## Environment
-- Python: `~/.venvs/aml-dcgan-v2` (uv venv over Anaconda base with `torchmetrics[image]` and `gradio`; already created, and VS Code points to it). Notebook kernel: **Python (aml-dcgan-v2)**.
-- `clip` (OpenAI) already works from Anaconda base. The first `clip.load` downloads ViT-B/32 weights (~340 MB).
+- Follow the [portable setup](README.md#quick-start) and select that Python environment in Jupyter.
+- The first CLIP load downloads ViT-B/32 weights (~340 MB).
 - The first `compute_fid` downloads Inception weights (~100 MB).
 - The v1 repo (`../AML-DCGAN-main 2/`) is untouched. Nothing from it is imported.
 

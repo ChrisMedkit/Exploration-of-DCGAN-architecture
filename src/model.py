@@ -8,7 +8,7 @@ Milestone 0 (IMPLEMENTED, do not change while running ablations):
     G:  z (B,100,1,1) -> 4x4x512 -> 8x8x256 -> 16x16x128 -> 32x32x64 -> 64x64x3 (tanh)
     D:  x (B,3,64,64) -> 32x32x64 -> 16x16x128 -> 8x8x256 -> 4x4x512 -> logit (B,)
 
-Milestone 1+ (TODO): CondGenerator, CondDiscriminator
+Milestone 1+: CondGenerator, CondDiscriminator
     = GAN-CLS text conditioning (Reed et al., 2016, Fig. 2) on top of the SAME blocks.
     The only new parts are a small text projection and one concatenation in each network.
 """
