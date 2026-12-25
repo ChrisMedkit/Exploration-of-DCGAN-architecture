@@ -4,9 +4,9 @@ One D step then one G step per batch, BCE-with-logits, non-saturating G loss (G 
 "real"). That loop is the tested part; GAN-CLS only changes WHICH pairs D sees (Reed et al. Alg. 1).
 
     mode "dcgan"   (E0, IMPLEMENTED)  D: real x -> 1, G(z) -> 0
-    mode "cond"    (E1, TODO)         D: (x, t) -> 1, (G(z,t), t) -> 0
-    mode "gan_cls" (E2/E3, TODO)      D: (x, t) -> 1, (x, t_wrong) -> 0, (G(z,t), t) -> 0
-    interpolate    (E3, TODO)         G also trained on t_int = beta*t + (1-beta)*t_other
+    mode "cond"    (E1)         D: (x, t) -> 1, (G(z,t), t) -> 0
+    mode "gan_cls" (E2/E3)      D: (x, t) -> 1, (x, t_wrong) -> 0, (G(z,t), t) -> 0
+    interpolate    (E3)         G also trained on t_int = beta*t + (1-beta)*t_other
 """
 
 import csv
@@ -37,10 +37,8 @@ def d_loss_gan_cls(s_real: torch.Tensor, s_wrong: torch.Tensor, s_fake: torch.Te
 
     L_D = log(s_r) + (log(1 - s_w) + log(1 - s_f)) / 2, written as BCE terms:
         BCE(s_real, 1) + 0.5 * (BCE(s_wrong, 0) + BCE(s_fake, 0))
-
-    TODO (Plan step 8): return the expression above. Unit test: tests/test_trainer.py.
     """
-    raise NotImplementedError
+    return bce(s_real, 1.0) + 0.5 * (bce(s_wrong, 0.0) + bce(s_fake, 0.0))
 
 
 def g_loss(s_fake: torch.Tensor) -> torch.Tensor:
@@ -51,10 +49,9 @@ def g_loss(s_fake: torch.Tensor) -> torch.Tensor:
 def interpolate_text(t: torch.Tensor, beta: float = config.INTERP_BETA) -> torch.Tensor:
     """GAN-INT (Reed et al. Sec. 4.3): mix each caption embedding with another one in the batch.
 
-    TODO (Plan step 9): t_other = t.roll(1, dims=0); return F.normalize(beta*t + (1-beta)*t_other, dim=-1)
-    There is no real image for t_int, so it is used ONLY in the generator step (D sees G(z, t_int)).
+    There is no real image for the mixture. Only the generator learns from it.
     """
-    raise NotImplementedError
+    return F.normalize(beta * t + (1 - beta) * t.roll(1, dims=0), dim=-1)
 
 
 # ============================================================ one epoch
@@ -101,7 +98,7 @@ def train_one_epoch(G, D, opt_g, opt_d, loader, device, mode: str = "dcgan",
                          d_fake=torch.sigmoid(s_fake).mean().item(),
                          acc_real=_accuracy(s_real, 1.0), acc_fake=_accuracy(s_fake, 0.0))
 
-        elif mode == "cond":
+        elif mode in ("cond", "gan_cls"):
             # E1: same loop as dcgan, but G and D both also see the caption embedding t.
             x, t = batch[0].to(device), batch[1].to(device)
             b = x.size(0)
@@ -111,12 +108,19 @@ def train_one_epoch(G, D, opt_g, opt_d, loader, device, mode: str = "dcgan",
             opt_d.zero_grad(set_to_none=True)
             s_real = D(x, t)
             s_fake = D(fake.detach(), t)
-            loss_d = d_loss_dcgan(s_real, s_fake)
+            if mode == "gan_cls":
+                s_wrong = D(x, batch[2].to(device))
+                loss_d = d_loss_gan_cls(s_real, s_wrong, s_fake)
+            else:
+                loss_d = d_loss_dcgan(s_real, s_fake)
             loss_d.backward()
             opt_d.step()
 
             opt_g.zero_grad(set_to_none=True)
             loss_g = g_loss(D(fake, t))
+            if mode == "gan_cls" and interpolate:
+                t_int = interpolate_text(t)
+                loss_g = loss_g + g_loss(D(G(z, t_int), t_int))
             loss_g.backward()
             opt_g.step()
 
@@ -124,13 +128,9 @@ def train_one_epoch(G, D, opt_g, opt_d, loader, device, mode: str = "dcgan",
                          d_real=torch.sigmoid(s_real).mean().item(),
                          d_fake=torch.sigmoid(s_fake).mean().item(),
                          acc_real=_accuracy(s_real, 1.0), acc_fake=_accuracy(s_fake, 0.0))
-
-        elif mode == "gan_cls":
-            # TODO (Plan steps 8-9), the cond branch plus:
-            #   D step: s_wrong = D(x, t_wrong); loss_d = d_loss_gan_cls(s_real, s_wrong, s_fake)
-            #   G step: if interpolate: t_int = interpolate_text(t); loss_g = loss_g + g_loss(D(G(z, t_int), t_int))
-            #   stats: add d_wrong / acc_wrong
-            raise NotImplementedError("mode 'gan_cls' comes in milestone 2 (Plan steps 8-9)")
+            if mode == "gan_cls":
+                stats.update(d_wrong=s_wrong.detach().sigmoid().mean().item(),
+                             acc_wrong=_accuracy(s_wrong, 0.0))
         else:
             raise ValueError(f"unknown mode {mode!r}")
 

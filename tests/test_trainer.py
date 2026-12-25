@@ -71,3 +71,26 @@ def test_interpolated_text_is_unit_norm_and_between():
     ti = trainer.interpolate_text(t, 0.5)
     assert torch.allclose(ti.norm(dim=-1), torch.ones(4), atol=1e-5)
     assert (ti * t).sum(-1).min() > 0  # still points toward its own caption
+
+
+def test_gan_cls_uses_wrong_text_and_only_e3_generates_mixtures():
+    torch.manual_seed(5)
+    x = torch.rand(4, 3, 64, 64)
+    t = torch.nn.functional.normalize(torch.randn(4, 512), dim=-1)
+    wrong = t.roll(1, 0)
+    for interpolate in (False, True):
+        g, d = model.CondGenerator(ngf=8), model.CondDiscriminator(ndf=8)
+        tg, td = g.text_proj.net[0].weight.clone(), d.text_proj.net[0].weight.clone()
+        captions = []
+        d.register_forward_pre_hook(lambda _, args: captions.append(args[1]))
+        stats = trainer.train_one_epoch(
+            g, d, torch.optim.Adam(g.parameters()), torch.optim.Adam(d.parameters()),
+            [(x, t, wrong)], "cpu", mode="gan_cls", interpolate=interpolate)
+        assert all(math.isfinite(value) for value in stats.values())
+        assert 0 <= stats["acc_wrong"] <= 1 and 0 <= stats["d_wrong"] <= 1
+        assert not torch.equal(tg, g.text_proj.net[0].weight)
+        assert not torch.equal(td, d.text_proj.net[0].weight)
+        assert torch.equal(captions[2], wrong)
+        assert len(captions) == 4 + int(interpolate)
+        if interpolate:
+            assert torch.equal(captions[-1], trainer.interpolate_text(t))
