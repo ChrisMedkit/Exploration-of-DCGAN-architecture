@@ -1,0 +1,6 @@
+experiment,n,mean,std,p_value,cohens_d,metric,baseline
+E0_dcgan,1,112.80147552490234,,,,fid,E1_cond
+E1_cond,1,161.55360412597656,,,,fid,E1_cond
+E0_dcgan,1,0.2518084645271301,,,,clip_score,E1_cond
+E1_cond,1,0.2601638734340668,,,,clip_score,E1_cond
+E1_cond,1,0.2601638734340668,,,,clip_score,E0_dcgan
